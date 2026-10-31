@@ -20,33 +20,33 @@ struct PointerCleanupPreview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Clean pointer path").font(.title2.weight(.semibold))
-            Text("Straighten the path between waypoints without moving clicks, scrolls, or key events in time.")
+            Text(L10n.text("Clean pointer path")).font(.title2.weight(.semibold))
+            Text(L10n.text("Straighten the path between waypoints without moving clicks, scrolls, or key events in time."))
                 .foregroundStyle(.secondary)
             HStack(spacing: 16) {
-                Toggle("Clean drag detours", isOn: $cleanDrags)
-                Toggle("Keep last 80 ms of drags", isOn: $keepRelease)
+                Toggle(L10n.text("Clean drag detours"), isOn: $cleanDrags)
+                Toggle(L10n.text("Keep last 80 ms of drags"), isOn: $keepRelease)
                     .disabled(!cleanDrags)
             }
             HStack(spacing: 12) {
-                pathPanel("Original", events: input.events, color: .secondary)
-                pathPanel("Cleaned", events: cleaned, color: .accentColor)
+                pathPanel(L10n.text("Original"), events: input.events, color: .secondary)
+                pathPanel(L10n.text("Cleaned"), events: cleaned, color: .accentColor)
             }
-            Text("\(input.pinned.count) selected events kept. Select hover or gesture trigger points in the editor before cleaning; the recorder cannot detect what the target app did.")
+            Text(L10n.text("%@ selected events kept. Select hover or gesture trigger points in the editor before cleaning; the recorder cannot detect what the target app did.", String(input.pinned.count)))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if stale {
-                Text("The macro changed while the preview was open. Close and preview again.")
+                Text(L10n.text("The macro changed while the preview was open. Close and preview again."))
                     .foregroundStyle(.red)
             }
             HStack {
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L10n.text("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Apply to Current") { save(copy: false) }
+                Button(L10n.text("Apply to Current")) { save(copy: false) }
                     .disabled(!hasChanges || stale)
-                    .help("Use Command-Z in the editor to undo.")
-                Button("Save as Copy") { save(copy: true) }
+                    .help(L10n.text("Use Command-Z in the editor to undo."))
+                Button(L10n.text("Save as Copy")) { save(copy: true) }
                     .keyboardShortcut(.defaultAction)
                     .disabled(!hasChanges || stale)
             }
@@ -73,11 +73,11 @@ struct PointerCleanupPreview: View {
     private func pathPanel(_ label: String, events: [RecordedEvent], color: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label).font(.headline)
-            Text("\(events.count) events").font(.caption).foregroundStyle(.secondary)
+            Text(L10n.text("%@ events", String(events.count))).font(.caption).foregroundStyle(.secondary)
             PointerPathPlot(events: events, bounds: PointerPathPlot.bounds(of: input.events), color: color)
                 .frame(height: 160)
                 .background(.quaternary, in: RoundedRectangle(cornerRadius: 9))
-                .accessibilityLabel("\(label) pointer path")
+                .accessibilityLabel(L10n.text("%@ pointer path", label))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

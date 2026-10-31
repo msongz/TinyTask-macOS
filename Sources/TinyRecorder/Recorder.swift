@@ -113,7 +113,7 @@ final class Recorder: ObservableObject {
     }
 
     func applyPointerCleanup(_ new: [RecordedEvent], undoManager: UndoManager?) {
-        performEdit(named: "Clean Pointer Path", undoManager: undoManager) {
+        performEdit(named: L10n.text("Clean Pointer Path"), undoManager: undoManager) {
             replaceEvents(new)
         }
     }
