@@ -42,6 +42,8 @@ struct EditorView: View {
 
     @State private var selection: Set<Int> = []
     @State private var hideMouseMoves = false
+    @State private var pointerMarker = EventPositionPreview()
+    @State private var pointOutsideScreens = false
     @State private var stretchFactor: Double = 1.0
     @State private var shiftMs: Double = 100
 
@@ -108,7 +110,9 @@ struct EditorView: View {
                         )
                         .padding(14)
 
-                        EventTableView(rows: rows, selection: $selection)
+                        EventTableView(rows: rows, selection: $selection,
+                                       canPreview: !player.isPlaying && !state.recordingCountdownActive,
+                                       onPreview: previewPosition)
                     }
                     .frame(minWidth: 420)
                 }
@@ -126,11 +130,29 @@ struct EditorView: View {
         .onChange(of: library.currentMacroID) {
             selection.removeAll()
         }
+        .onChange(of: player.isPlaying) { if player.isPlaying { pointerMarker.hide() } }
+        .onChange(of: state.recordingCountdownActive) { if state.recordingCountdownActive { pointerMarker.hide() } }
+        .onChange(of: recorder.isRecording) { if recorder.isRecording { pointerMarker.hide() } }
         .onChange(of: recorder.bufferRevision) {
+            pointerMarker.hide()
             selection.removeAll()
             loadInspector()
         }
-        .onDisappear { controller.persistEdits() }
+        .onDisappear {
+            pointerMarker.hide()
+            controller.persistEdits()
+        }
+        .alert("Point outside connected displays", isPresented: $pointOutsideScreens) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The recorded coordinates are not on any currently connected display. Check your display arrangement.")
+        }
+    }
+
+    private func previewPosition(_ event: RecordedEvent) {
+        guard event.kind.isMouse, !player.isPlaying, !recorder.isRecording,
+              !state.recordingCountdownActive else { return }
+        pointOutsideScreens = !pointerMarker.show(at: event.location)
     }
 
     private func loadInspector() {
@@ -811,13 +833,16 @@ private struct EditorSidebar: View {
 private enum EventCol {
     static let num: CGFloat = 38
     static let time: CGFloat = 84
-    static let pos: CGFloat = 132
-    static let key: CGFloat = 80
+    static let pos: CGFloat = 118
+    static let key: CGFloat = 62
+    static let preview: CGFloat = 32
 }
 
 private struct EventTableView: View {
     let rows: [EventRow]
     @Binding var selection: Set<Int>
+    let canPreview: Bool
+    let onPreview: (RecordedEvent) -> Void
     @State private var lastAnchor: Int?
 
     var body: some View {
@@ -847,7 +872,9 @@ private struct EventTableView: View {
                             EventRowView(
                                 row: row,
                                 selected: selection.contains(row.id),
-                                onTap: { mods in handleTap(row.id, mods: mods) }
+                                onTap: { mods in handleTap(row.id, mods: mods) },
+                                canPreview: canPreview,
+                                onPreview: { onPreview(row.event) }
                             )
                         }
                     }
@@ -873,6 +900,9 @@ private struct EventTableView: View {
             Text("TYPE").frame(maxWidth: .infinity, alignment: .leading)
             Text("POSITION").frame(width: EventCol.pos, alignment: .leading)
             Text("KEY").frame(width: EventCol.key, alignment: .leading)
+            Image(systemName: "scope")
+                .frame(width: EventCol.preview)
+                .accessibilityHidden(true)
         }
         .font(.system(size: 9.5, weight: .semibold))
         .tracking(0.6)
@@ -900,11 +930,54 @@ private struct EventRowView: View {
     let row: EventRow
     let selected: Bool
     let onTap: (NSEvent.ModifierFlags) -> Void
+    let canPreview: Bool
+    let onPreview: () -> Void
     @State private var hovered = false
 
     private var e: RecordedEvent { row.event }
 
     var body: some View {
+        HStack(spacing: 0) {
+            rowDetails
+                .padding(.vertical, 7)
+                .contentShape(Rectangle())
+                .onTapGesture { onTap(NSApp.currentEvent?.modifierFlags ?? []) }
+            Group {
+                if e.kind.isMouse {
+                    Button(action: onPreview) {
+                        Image(systemName: "scope")
+                            .font(.system(size: 12, weight: .medium))
+                            .frame(width: 28, height: 30)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
+                    .disabled(!canPreview)
+                    .help("Preview recorded position on screen")
+                    .accessibilityLabel("Preview screen position for event \(row.id + 1)")
+                } else {
+                    Color.clear.frame(width: 28, height: 30).accessibilityHidden(true)
+                }
+            }
+            .frame(width: EventCol.preview)
+        }
+        .padding(.horizontal, 12)
+        .background(
+            ZStack(alignment: .leading) {
+                Rectangle().fill(
+                    selected ? Brand.red500.opacity(0.12)
+                             : (hovered ? Color.primary.opacity(0.035) : Color.clear))
+                if selected {
+                    Rectangle().fill(Brand.red500).frame(width: 2)
+                }
+            }
+        )
+        .contentShape(Rectangle())
+        .onHover { hovered = $0 }
+        .interactiveLift3D(intensity: 0.26, cornerRadius: 5)
+    }
+
+    private var rowDetails: some View {
         HStack(spacing: 0) {
             Text(String(format: "%02d", row.id + 1))
                 .font(.system(size: 11, weight: .regular, design: .monospaced))
@@ -953,22 +1026,7 @@ private struct EventRowView: View {
             .foregroundStyle(.secondary)
             .frame(width: EventCol.key, alignment: .leading)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .background(
-            ZStack(alignment: .leading) {
-                Rectangle().fill(
-                    selected ? Brand.red500.opacity(0.12)
-                             : (hovered ? Color.primary.opacity(0.035) : Color.clear))
-                if selected {
-                    Rectangle().fill(Brand.red500).frame(width: 2)
-                }
-            }
-        )
-        .contentShape(Rectangle())
-        .onHover { hovered = $0 }
-        .onTapGesture { onTap(NSApp.currentEvent?.modifierFlags ?? []) }
-        .interactiveLift3D(intensity: 0.26, cornerRadius: 5)
+
     }
 }
 

@@ -8,6 +8,15 @@ macOS doesn't ship a built-in macro recorder — TinyRecorder is one. No subscri
 
 Unzip `TinyRecorder-1.9.0.zip`, drag TinyRecorder into `/Applications`, and launch. The app walks you through permissions on first launch.
 
+## Preview a recorded point on screen
+
+In the Macro Editor, click the target icon on a mouse movement, click, or drag
+row. A blue pointer marks its recorded position for about 1.5 seconds without
+moving the real pointer, sending an input event, or stealing focus. It uses the
+current monitor arrangement; positions outside connected displays are reported
+instead of clamped to an edge. Keyboard and scroll rows do not have a preview
+button; scroll playback follows the current pointer rather than targeting a position.
+
 ## Clean pointer paths
 
 Open a macro in the **Macro Editor**, then choose **Pointer path → Preview cleanup…**.
