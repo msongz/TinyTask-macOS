@@ -95,7 +95,8 @@ struct EditorView: View {
                         inspY: $inspY,
                         inspKey: $inspKey,
                         recorder: recorder,
-                        onLoadInspector: loadInspector
+                        onLoadInspector: loadInspector,
+                        onSaveCleanupCopy: controller.savePointerCleanupCopy
                     )
                     .frame(minWidth: 240, idealWidth: 260, maxWidth: 300)
 
@@ -445,14 +446,34 @@ private struct EditorSidebar: View {
     @Binding var inspKey: String
     let recorder: Recorder
     let onLoadInspector: () -> Void
+    let onSaveCleanupCopy: ([RecordedEvent]) -> Void
 
     @State private var insertWaitMs: Double = 1000
     @State private var confirmClearAll = false
     @Environment(\.undoManager) private var undoManager
+    @EnvironmentObject private var player: Player
+    @EnvironmentObject private var library: MacroLibrary
+    @State private var pointerPreview: PointerCleanupPreview.Input?
+
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                section("Pointer path", icon: "cursorarrow.motionlines") {
+                    Button {
+                        pointerPreview = .init(events: recorder.events, pinned: selection, macroID: library.currentMacroID)
+                    } label: {
+                        Label("Preview cleanup…", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(player.isPlaying || recorder.events.count < 3)
+                    Text("Select events to keep them as waypoints before previewing.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(.secondary)
+                }
+
                 section("Selection", icon: "checklist") {
                     Button(action: deleteSelected) {
                         Label("Delete selected", systemImage: "trash")
@@ -637,6 +658,20 @@ private struct EditorSidebar: View {
             .padding(14)
         }
         .background(VisualEffectBackground(material: .sidebar, blendingMode: .behindWindow))
+        .sheet(item: $pointerPreview) { input in
+            PointerCleanupPreview(input: input) { events, saveCopy in
+                guard !recorder.isRecording, !player.isPlaying,
+                      library.currentMacroID == input.macroID,
+                      recorder.events == input.events else { return false }
+                if saveCopy {
+                    onSaveCleanupCopy(events)
+                } else {
+                    recorder.applyPointerCleanup(events, undoManager: undoManager)
+                }
+                selection.removeAll()
+                return true
+            }
+        }
     }
 
     @ViewBuilder

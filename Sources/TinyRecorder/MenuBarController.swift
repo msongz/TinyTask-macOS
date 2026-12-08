@@ -368,6 +368,20 @@ final class MenuBarController: NSObject, NSPopoverDelegate {
         library.rename(id: id, to: name)
     }
 
+    func savePointerCleanupCopy(_ events: [RecordedEvent]) {
+        guard !recorder.isRecording, !player.isPlaying else { return }
+        persistCurrentMacroIfNeeded()
+        let source = library.currentMacro
+        let copy = SavedMacro(name: (source?.name ?? "Macro") + " (Cleaned)",
+                              events: events, loops: source?.loops ?? state.loops,
+                              speed: source?.speed ?? state.speed,
+                              icon: source?.icon, accent: source?.accent,
+                              tags: source?.tags ?? [], notes: source?.notes ?? "")
+        library.insert(copy)
+        recorder.loadEvents(events)
+        state.statusMessage = "Saved \(copy.name)."
+    }
+
     func duplicateMacro(_ id: UUID) {
         library.duplicate(id: id)
     }

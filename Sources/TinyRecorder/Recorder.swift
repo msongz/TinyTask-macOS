@@ -112,6 +112,12 @@ final class Recorder: ObservableObject {
         undoManager.setActionName(name)
     }
 
+    func applyPointerCleanup(_ new: [RecordedEvent], undoManager: UndoManager?) {
+        performEdit(named: "Clean Pointer Path", undoManager: undoManager) {
+            replaceEvents(new)
+        }
+    }
+
     func deleteEvents(at indices: IndexSet) {
         let sorted = indices.sorted(by: >)
         for i in sorted where events.indices.contains(i) {

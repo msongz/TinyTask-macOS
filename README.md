@@ -8,6 +8,22 @@ macOS doesn't ship a built-in macro recorder — TinyRecorder is one. No subscri
 
 Unzip `TinyRecorder-1.9.0.zip`, drag TinyRecorder into `/Applications`, and launch. The app walks you through permissions on first launch.
 
+## Clean pointer paths
+
+Open a macro in the **Macro Editor**, then choose **Pointer path → Preview cleanup…**.
+The side-by-side preview does not send any mouse events. Motion between retained
+points becomes a straight path with a gentle start and stop. Clicks, scrolls,
+keyboard events and recorded timestamps at retained points are unchanged.
+Closed detours become a hold instead of taking time out of the macro.
+
+Select any movement or drag samples that must remain (e.g. a hover target or a
+gesture threshold) before opening the preview. Pauses, direction anchors at
+action boundaries, and the final 80 ms of a drag are retained by default. Turn
+off **Keep last 80 ms of drags** to straighten the release segment too. User intent
+cannot be inferred from mouse events alone, so review the preview and test the
+copy in the original window layout. **Save as Copy** keeps the original macro;
+**Apply to Current** can be undone with Command-Z while editing.
+
 ## Workspace refresh (in development)
 
 The library now has a roomier sidebar, a dedicated search row, and a prominent **New recording** action. Macro cards show their event count, timeline, current status, and a labeled Play button. The menu-bar popover uses a single readable column with direct Library, Editor, and Settings links. Quick Run, live activity, and the recording HUD share clearer typography, larger controls, and quieter surfaces, with light/dark appearance and Reduce Motion support.
