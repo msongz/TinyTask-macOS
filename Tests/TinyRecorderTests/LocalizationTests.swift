@@ -7,7 +7,8 @@ final class LocalizationTests: XCTestCase {
         let name = try XCTUnwrap(L10n.bundle.localizations.first {
             $0.caseInsensitiveCompare(language) == .orderedSame
         })
-        let url = L10n.bundle.bundleURL.appendingPathComponent(name + ".lproj")
+        let resourceRoot = try XCTUnwrap(L10n.bundle.resourceURL)
+        let url = resourceRoot.appendingPathComponent(name + ".lproj", isDirectory: true)
         return try XCTUnwrap(Bundle(url: url))
     }
 
@@ -37,6 +38,9 @@ final class LocalizationTests: XCTestCase {
     func testChineseLabelsAndEnglishFallback() throws {
         let chinese = try languageBundle("zh-Hans")
         XCTAssertEqual(chinese.localizedString(forKey: "Record", value: nil, table: nil), "录制")
+        XCTAssertEqual(chinese.localizedString(forKey: "Preview cleanup…", value: nil, table: nil), "预览轨迹清洗…")
+        XCTAssertEqual(chinese.localizedString(forKey: "Preview recorded position on screen", value: nil, table: nil),
+                       "在屏幕上预览录制落点")
         XCTAssertEqual(chinese.localizedString(forKey: "Input Monitoring", value: nil, table: nil), "输入监控")
         let english = try languageBundle("en")
         XCTAssertEqual(english.localizedString(forKey: "Record", value: nil, table: nil), "Record")
